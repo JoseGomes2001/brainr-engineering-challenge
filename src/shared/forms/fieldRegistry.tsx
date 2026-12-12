@@ -30,6 +30,7 @@ function DateField({ field, value, error, onChange }: FieldProps) {
 
 function SelectField({ field, value, error, onChange }: FieldProps) {
   const [loaded, setLoaded] = useState<Option[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const source = field.optionsFrom;
 
   useEffect(() => {
@@ -37,15 +38,22 @@ function SelectField({ field, value, error, onChange }: FieldProps) {
     let ignore = false;
 
     fetch(source.url)
-      .then((res) => res.json())
-      .then((items: Record<string, unknown>[]) => {
+      .then((res) => {
+        if (!res.ok) throw new Error(`Could not load options (${res.status}).`);
+        return res.json();
+      })
+      .then((items) => {
         if (ignore) return;
+        if (!Array.isArray(items)) throw new Error('Options must be a list.');
         setLoaded(
           items.map((item) => ({
             value: String(item[source.value]),
             label: String(item[source.label]),
           })),
         );
+      })
+      .catch(() => {
+        if (!ignore) setLoadError('Could not load the options.');
       });
 
     return () => {
@@ -65,6 +73,7 @@ function SelectField({ field, value, error, onChange }: FieldProps) {
           </option>
         )}
       </select>
+      {loadError && <p className="error">{loadError}</p>}
       {error && <p className='error'>{error}</p>}
     </label>
   );
