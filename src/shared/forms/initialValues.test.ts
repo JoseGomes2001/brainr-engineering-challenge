@@ -31,7 +31,6 @@ describe('initialValues', () => {
 
   it('uses the local date, not UTC, just after midnight', () => {
     vi.stubEnv('TZ', 'Pacific/Auckland');
-    vi.useFakeTimers();
     // 00:30 of 12 Dec in Auckland = 11:30 of 11 Dec in UTC
     vi.setSystemTime(new Date('2026-12-11T11:30:00Z'));
 

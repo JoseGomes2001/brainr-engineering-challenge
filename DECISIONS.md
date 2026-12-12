@@ -33,6 +33,7 @@ Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente 
 **Detalhes:**
 
 - O `name` de cada campo é a chave exata enviada no body do pedido, e a mesma que o backend usa nos erros. É isso que liga um erro ao campo certo.
+- O schema é aceite com verificações mínimas (um tipo de campo desconhecido mostra um aviso nesse campo; opções que não sejam uma lista dão erro). Os erros de submissão são tratados com mais cuidado porque o `docs/api.md` documenta dois formatos inconsistentes; o schema é um contrato novo, desenhado aqui. Num projeto real, validava o schema à entrada (por exemplo, com Zod).
 - O id vai na query (`?id=`) e não no caminho (`/api/forms/:id`) porque o router do mock-server só reconhece caminhos exatos. Num backend real seria indiferente.
 - Os JSON estão em ficheiros dentro de `src/mock-server/forms`, importados um a um. Com poucos formulários, é o mais claro. Com muitos, a alternativa seria o `import.meta.glob` do Vite. Num backend real viriam de uma base de dados.
 - Os dois ecrãs originais foram descritos com os mesmos valores iniciais e textos que tinham, para provar que o formato os reproduz sem mudanças.
@@ -46,6 +47,9 @@ Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente 
 - Os produtos mudam (a fábrica acrescenta produtos novos), por isso vêm do `/api/products` e aparecem sem tocar no formulário. O resultado de uma inspeção (`APPROVED`/`REJECTED`) quase nunca muda, por isso fica fixo no JSON. E se mudar, muda-se no JSON, sem deploy.
 - O `/api/products` devolve `{ code, name }` e o select precisa de `{ value, label }`. Em vez de alterar o endpoint, o `optionsFrom` diz que chaves usar. O backend pode não ser controlado pela equipa de frontend, e o endpoint pode estar a ser usado noutros sítios. Assim, qualquer endpoint de opções serve, seja qual for o formato.
 - `Option` (valores reais) e `OptionsFrom` (nomes das chaves e url) são tipos separados: parecem iguais, mas significam coisas diferentes.
+- Cada `select` com `optionsFrom` vai buscar as suas opções (`fetch` num `useEffect`, com limpeza para evitar race conditions). A alternativa era o renderer ir buscar o formulário e todas as opções antes de o desenhar. Não a escolhi porque o renderer passava a ter de saber o que é um `optionsFrom`, um pormenor do select, e cada tipo novo que precise de dados (um autocomplete, por exemplo) obrigava a mexer no renderer.
+  - Custo: há dois tempos de espera seguidos (primeiro o formulário, depois as opções). Enquanto as opções carregam, o select mostra "Loading…" e fica desativado.
+  - Se o pedido falhar, ou não devolver uma lista, aparece "Could not load the options." por baixo do select, em vez de uma lista vazia sem explicação.
 
 ## Valor inicial "today" resolvido no browser
 
@@ -75,3 +79,5 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 
 - Testes próprios da `submitForm`: a lógica difícil está testada no `normalizeErrors`, e o resto fica coberto pelos testes do formulário genérico, que faz o pedido a sério ao mock-server. Faltaria só o caso sem rede.
 - Campos por cliente: a decisão está tomada, mas ainda não implementada.
+- Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
+- Validação completa do schema recebido (por exemplo, com Zod).
