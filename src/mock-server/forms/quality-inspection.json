@@ -7,7 +7,11 @@
       "name": "productCode",
       "type": "select",
       "label": "Product",
-      "optionsFrom": "/api/products",
+      "optionsFrom": {
+        "url": "/api/products",
+        "value": "code",
+        "label": "name"
+      },
       "default": "PRD-B"
     },
     {

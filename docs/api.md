@@ -34,7 +34,7 @@ Descrição de um formulário em JSON, usada pelo frontend para o desenhar. Ids 
   "title": "Quality Inspection",
   "submitTo": "/api/quality-inspections",
   "fields": [
-    { "name": "productCode", "type": "select", "label": "Product", "optionsFrom": "/api/products", "default": "PRD-B" },
+    { "name": "productCode", "type": "select", "label": "Product", "optionsFrom": { "url": "/api/products", "value": "code", "label": "name" }, "default": "PRD-B" },
     {
       "name": "result", "type": "select", "label": "Result",
       "options": [{ "value": "APPROVED", "label": "Approved" }, { "value": "REJECTED", "label": "Rejected" }],
@@ -50,7 +50,7 @@ Descrição de um formulário em JSON, usada pelo frontend para o desenhar. Ids 
 - `fields[].name`: a chave enviada no body do pedido, e a que os erros do backend usam para indicar o campo.
 - `fields[].type`: o tipo de componente (`select`, `number`, `date`).
 - `fields[].options`: opções fixas, `{ value, label }`.
-- `fields[].optionsFrom`: endpoint que devolve as opções (lista de `{ code, name }`), em vez de opções fixas.
+- `fields[].optionsFrom`: em vez de opções fixas, `{ url, value, label }`: o endpoint que devolve as opções e as chaves de cada item a usar como valor e como texto (para `/api/products`: `value: "code"`, `label: "name"`).
 - `fields[].default`: valor inicial. `"today"` é substituído pelo frontend pela data local do browser.
 
 **404**: o formulário não existe

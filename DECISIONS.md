@@ -24,6 +24,54 @@ Os dois endpoints devolvem erros em formatos diferentes (422 com `errors[]` e 40
 - Se o body não for JSON válido (por exemplo, HTML de um 500), fica `null` e o erro mostra o status, em vez de parecer uma falha de rede.
 - Sem resposta nenhuma (sem rede, servidor em baixo), devolve "Could not reach the server. Please try again."
 
+## Formulários descritos em JSON pelo backend
+
+Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente e alterações sem deploy, os formulários deixam de ser componentes escritos à mão e passam a ser **dados**.
+
+**Decisão:** cada formulário é um JSON (título, endpoint de submissão e lista de campos) servido pelo backend em `GET /api/forms?id=<form id>`. O frontend só o recebe por `fetch`. O contrato está em `docs/api.md`.
+
+**Detalhes:**
+
+- O `name` de cada campo é a chave exata enviada no body do pedido, e a mesma que o backend usa nos erros. É isso que liga um erro ao campo certo.
+- O id vai na query (`?id=`) e não no caminho (`/api/forms/:id`) porque o router do mock-server só reconhece caminhos exatos. Num backend real seria indiferente.
+- Os JSON estão em ficheiros dentro de `src/mock-server/forms`, importados um a um. Com poucos formulários, é o mais claro. Com muitos, a alternativa seria o `import.meta.glob` do Vite. Num backend real viriam de uma base de dados.
+- Os dois ecrãs originais foram descritos com os mesmos valores iniciais e textos que tinham, para provar que o formato os reproduz sem mudanças.
+
+## Opções dos selects: fixas ou de um endpoint
+
+**Decisão:** um campo `select` aceita opções fixas (`options`) ou uma fonte (`optionsFrom: { url, value, label }`).
+
+**Porquê:**
+
+- Os produtos mudam (a fábrica acrescenta produtos novos), por isso vêm do `/api/products` e aparecem sem tocar no formulário. O resultado de uma inspeção (`APPROVED`/`REJECTED`) quase nunca muda, por isso fica fixo no JSON. E se mudar, muda-se no JSON, sem deploy.
+- O `/api/products` devolve `{ code, name }` e o select precisa de `{ value, label }`. Em vez de alterar o endpoint, o `optionsFrom` diz que chaves usar. O backend pode não ser controlado pela equipa de frontend, e o endpoint pode estar a ser usado noutros sítios. Assim, qualquer endpoint de opções serve, seja qual for o formato.
+- `Option` (valores reais) e `OptionsFrom` (nomes das chaves e url) são tipos separados: parecem iguais, mas significam coisas diferentes.
+
+## Valor inicial "today" resolvido no browser
+
+**Decisão:** o JSON usa `"default": "today"`, e o frontend troca-o pela data local do browser.
+
+**Porquê:** o `docs/api.md` diz que "hoje" é a data local do browser. Se o servidor calculasse a data, um utilizador na Nova Zelândia podia receber o dia de ontem ou de amanhã, conforme o fuso do servidor.
+
+O `default` aceita `string | number` (a quantidade vem como número no JSON). Como o JSON chega pela rede, o frontend não pode confiar num só formato e converte para texto num só sítio.
+
+## Registo de tipos de campo
+
+**Decisão:** `src/shared/forms/fieldRegistry.tsx` liga cada `type` do JSON a um componente (`number`, `date`, `select`). O `type` no TypeScript é `string`, e não uma lista fechada.
+
+**Porquê:**
+
+- Para acrescentar um tipo novo (requisito 4), escreve-se um componente e junta-se uma linha ao registo. O renderer não muda. A alternativa, um `switch` no renderer, obrigava a mexer no componente central de todos os formulários a cada tipo novo.
+- O JSON vem do servidor e pode mudar sem deploy, por isso pode chegar um tipo que este frontend ainda não conhece. Uma lista fechada no TypeScript estaria a mentir, porque não é verificável em tempo real. Com `string`, o caso de um tipo desconhecido tem de ser tratado: um aviso nesse campo, sem partir o resto do formulário.
+- Os campos são controlados: recebem `value` e `onChange` e não guardam estado. O estado do formulário vive no renderer.
+
+## Campos diferentes por cliente (planeado)
+
+**Decisão:** o backend guarda um JSON base por formulário e só as diferenças de cada cliente, e junta-os antes de responder.
+
+**Porquê:** com centenas de clientes, um JSON completo por cliente repetiria quase tudo. Juntar no servidor faz com que o frontend receba só o formulário final e não fique a saber os campos dos outros clientes.
+
 ## O que ficou por fazer
 
 - Testes próprios da `submitForm`: a lógica difícil está testada no `normalizeErrors`, e o resto fica coberto pelos testes do formulário genérico, que faz o pedido a sério ao mock-server. Faltaria só o caso sem rede.
+- Campos por cliente: a decisão está tomada, mas ainda não implementada.
