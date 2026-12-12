@@ -1,0 +1,26 @@
+{
+  "id": "production-order",
+  "title": "Production Order",
+  "submitTo": "/api/production-orders",
+  "fields": [
+    {
+      "name": "productCode",
+      "type": "select",
+      "label": "Product",
+      "optionsFrom": "/api/products",
+      "default": "PRD-A"
+    },
+    {
+      "name": "quantity",
+      "type": "number",
+      "label": "Quantity",
+      "default": 100
+    },
+    {
+      "name": "productionDate",
+      "type": "date",
+      "label": "Production date",
+      "default": "today"
+    }
+  ]
+}

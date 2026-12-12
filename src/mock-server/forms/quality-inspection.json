@@ -1,0 +1,30 @@
+{
+  "id": "quality-inspection",
+  "title": "Quality Inspection",
+  "submitTo": "/api/quality-inspections",
+  "fields": [
+    {
+      "name": "productCode",
+      "type": "select",
+      "label": "Product",
+      "optionsFrom": "/api/products",
+      "default": "PRD-B"
+    },
+    {
+      "name": "result",
+      "type": "select",
+      "label": "Result",
+      "options": [
+        { "value": "APPROVED", "label": "Approved" },
+        { "value": "REJECTED", "label": "Rejected" }
+      ],
+      "default": "APPROVED"
+    },
+    {
+      "name": "inspectionDate",
+      "type": "date",
+      "label": "Inspection date",
+      "default": "today"
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 // inconsistency of the backend and is not expected to change soon.
 
 import { db, nextId, todayIso, type InspectionResult } from './db';
+import productionOrder from './forms/production-order.json';
+import qualityInspection from './forms/quality-inspection.json';
 
 export interface MockResponse {
   status: number;
@@ -24,6 +26,11 @@ export interface Route {
   path: string;
   handle: (request: MockRequest) => MockResponse;
 }
+
+const FORMS: Record<string, unknown> = {
+  'production-order': productionOrder,
+  'quality-inspection': qualityInspection,
+};
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -168,4 +175,19 @@ const createQualityInspection: Route = {
   },
 };
 
-export const routes: Route[] = [listProducts, createProductionOrder, createQualityInspection];
+// ---------------------------------------------------------------------------
+// GET /api/forms?id=<form id>
+// Errors: 404 with { message } when the form does not exist
+// ---------------------------------------------------------------------------
+const getForm: Route = {
+  method: 'GET',
+  path: '/api/forms',
+  handle: ({ query }) => {
+    const id = query.get('id') ?? '';
+    const form = FORMS[id];
+    if (!form) return { status: 404, body: { message: `Unknown form: ${id}` } };
+    return { status: 200, body: form };
+  },
+};
+
+export const routes: Route[] = [listProducts, createProductionOrder, createQualityInspection, getForm];
