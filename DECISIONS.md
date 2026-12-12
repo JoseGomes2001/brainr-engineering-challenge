@@ -14,3 +14,16 @@ Os dois endpoints devolvem erros em formatos diferentes (422 com `errors[]` e 40
 - Se um campo tiver vários erros, fica o primeiro: costuma ser o mais básico e o primeiro que o utilizador tem de resolver.
   - Alternativa: guardar todos (`Record<string, string[]>`). Não escolhi porque complica todos os componentes de campo para um caso que o backend hoje não produz.
 - Um body que não se reconhece (HTML de um proxy, `null`...) dá uma mensagem genérica com o status.
+
+## Submissão com resultado normalizado
+
+**Decisão:** `submitForm(endpoint, values)`, em `src/shared/api/submitForm.ts`, faz o POST e devolve sempre `{ ok: true, data }` ou `{ ok: false, errors }`, já com os erros normalizados. Os formulários deixam de fazer `fetch` e `try/catch` à mão.
+
+**Detalhes:**
+
+- Se o body não for JSON válido (por exemplo, HTML de um 500), fica `null` e o erro mostra o status, em vez de parecer uma falha de rede.
+- Sem resposta nenhuma (sem rede, servidor em baixo), devolve "Could not reach the server. Please try again."
+
+## O que ficou por fazer
+
+- Testes próprios da `submitForm`: a lógica difícil está testada no `normalizeErrors`, e o resto fica coberto pelos testes do formulário genérico, que faz o pedido a sério ao mock-server. Faltaria só o caso sem rede.
