@@ -15,7 +15,7 @@ describe('FormRenderer', () => {
   it('shows a 422 error under the field it belongs to', async () => {
     render(<FormRenderer formId="production-order" />);
 
-    const quantity = await screen.findByLabelText('Quantity');
+    const quantity = await screen.findByLabelText(/Quantity/);
     await userEvent.clear(quantity);
     await userEvent.type(quantity, '6000');
     await userEvent.click(await screen.findByRole('button', { name: 'Save' }));

@@ -7,7 +7,8 @@ export type FieldSchema = {
   label: string;
   default?: string | number;
   options?: Option[];
-  optionsFrom?: OptionsFrom
+  optionsFrom?: OptionsFrom;
+  required?: boolean
 };
 
 export type FormSchema = {
