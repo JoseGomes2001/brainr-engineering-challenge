@@ -87,7 +87,7 @@ Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente 
 
 **Campos obrigatórios**
 
-- Um campo com `required: true` no JSON mostra um `*` no label e leva `aria-required`, porque um leitor de ecrã lê o asterisco só como "asterisco".
+- Um campo com `required: true` no JSON mostra um `*` no label e leva `aria-required`. O `*` fica num `<span aria-hidden="true">`: é só visual, e um leitor de ecrã anuncia "obrigatório" pelo `aria-required`, em vez de ler "asterisco".
 - O frontend não bloqueia o envio (não usa o `required` nativo do HTML). Os avisos do browser não seguem o design system, aparecem na língua do browser e ficariam diferentes dos erros do servidor. A validação fica num só sítio, o backend, e o frontend mostra os erros dele.
 
 **Mudar de separador**
@@ -132,6 +132,7 @@ As conversões e a normalização dos erros estão em funções puras, testadas 
 
 - Validar a configuração dos clientes ao gravar, e validar cada submissão com o formulário já junto para o cliente (ver "Campos diferentes por cliente").
 - Tenant a vir da sessão do utilizador, e não do URL da página.
+- Ligar a mensagem de erro ao campo com `aria-describedby`. Hoje o erro está dentro do `<label>`, por isso passa a fazer parte do nome do campo, e um leitor de ecrã lê o label e o erro juntos.
 - Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
 - Validação completa do schema recebido (por exemplo, com Zod).
 - Testes isolados dos componentes de campo, sobretudo o carregamento e o erro das opções do `select`.
