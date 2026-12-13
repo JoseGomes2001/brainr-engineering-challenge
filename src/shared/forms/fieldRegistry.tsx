@@ -16,7 +16,7 @@ export type FieldProps = {
 function NumberField({ field, value, error, onChange }: FieldProps) {
   return (
     <label>
-      {field.label}{field.required && ' *'}
+      <span>{field.label}{field.required && <span aria-hidden="true"> *</span>}</span>
       <input type='number' aria-required={field.required} aria-invalid={Boolean(error)} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
       {error && <p className='error'>{error}</p>}
     </label>
@@ -26,7 +26,7 @@ function NumberField({ field, value, error, onChange }: FieldProps) {
 function DateField({ field, value, error, onChange }: FieldProps) {
   return (
     <label>
-      {field.label}{field.required && ' *'}
+      <span>{field.label}{field.required && <span aria-hidden="true"> *</span>}</span>
       <input type='date' aria-required={field.required} aria-invalid={Boolean(error)} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
       {error && <p className='error'>{error}</p>}
     </label>
@@ -70,7 +70,7 @@ function SelectField({ field, value, error, onChange }: FieldProps) {
   const options = field.options ?? loaded ?? [];
   return (
     <label>
-      {field.label}{field.required && ' *'}
+      <span>{field.label}{field.required && <span aria-hidden="true"> *</span>}</span>
       <select value={value} aria-required={field.required} aria-invalid={Boolean(error)} disabled={loading} onChange={(e) => onChange(e.target.value)}>
         {loading && <option value={value}>Loading…</option>}
         {options.map((o) =>

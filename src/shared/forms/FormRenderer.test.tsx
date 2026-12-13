@@ -15,7 +15,7 @@ describe('FormRenderer', () => {
   it('shows a 422 error under the field it belongs to', async () => {
     render(<FormRenderer formId="production-order" />);
 
-    const quantity = await screen.findByLabelText(/Quantity/);
+    const quantity = await screen.findByRole('spinbutton', { name: 'Quantity' });
     await userEvent.clear(quantity);
     await userEvent.type(quantity, '6000');
     await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
@@ -40,6 +40,17 @@ describe('FormRenderer', () => {
   it('shows an error when the form does not exist', async () => {
     render(<FormRenderer formId="does-not-exist" />);
 
-    expect(await screen.findByText('Form not found (404).')).toBeInTheDocument();
+    expect(await screen.findByText(/Unknown form/)).toBeInTheDocument();
+  });
+
+  it('saves a quality inspection', async () => {
+    render(<FormRenderer formId="quality-inspection" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+  });
+
+  it('shows the tenant fields', async () => {
+    render(<FormRenderer formId="production-order" tenant="fabrica-a" />);
+    expect(await screen.findByLabelText('Shift')).toBeInTheDocument();
   });
 });

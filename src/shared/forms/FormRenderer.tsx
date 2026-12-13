@@ -25,8 +25,11 @@ export function FormRenderer({ formId, tenant }: FormRendererProps) {
   useEffect(() => {
     let ignore = false;
     fetch(`/api/forms?${params}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Form not found (${res.status}).`);
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.message ?? `Could not load the form (${res.status}).`);
+        }
         return res.json();
       })
       .then((data: FormSchema) => {
