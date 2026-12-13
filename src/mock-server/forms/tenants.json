@@ -1,0 +1,24 @@
+{
+  "fabrica-a": {
+    "production-order": {
+      "fields": [
+        {
+          "name": "quantity",
+          "label": "Quantity (units)",
+          "default": 50
+        },
+        {
+          "name": "shift",
+          "type": "select",
+          "label": "Shift",
+          "options": [
+            { "value": "MORNING", "label": "Morning" },
+            { "value": "AFTERNOON", "label": "Afternoon" },
+            { "value": "NIGHT", "label": "Night" }
+          ],
+          "default": "MORNING"
+        }
+      ]
+    }
+  }
+}

@@ -12,19 +12,22 @@
         "value": "code",
         "label": "name"
       },
-      "default": "PRD-A"
+      "default": "PRD-A",
+      "required": true
     },
     {
       "name": "quantity",
       "type": "number",
       "label": "Quantity",
-      "default": 100
+      "default": 100,
+      "required": true
     },
     {
       "name": "productionDate",
       "type": "date",
       "label": "Production date",
-      "default": "today"
+      "default": "today",
+      "required": true
     }
   ]
 }

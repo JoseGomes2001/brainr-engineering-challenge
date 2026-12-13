@@ -12,7 +12,8 @@
         "value": "code",
         "label": "name"
       },
-      "default": "PRD-B"
+      "default": "PRD-B",
+      "required": true
     },
     {
       "name": "result",
@@ -22,13 +23,15 @@
         { "value": "APPROVED", "label": "Approved" },
         { "value": "REJECTED", "label": "Rejected" }
       ],
-      "default": "APPROVED"
+      "default": "APPROVED",
+      "required": true
     },
     {
       "name": "inspectionDate",
       "type": "date",
       "label": "Inspection date",
-      "default": "today"
+      "default": "today",
+      "required": true
     }
   ]
 }
