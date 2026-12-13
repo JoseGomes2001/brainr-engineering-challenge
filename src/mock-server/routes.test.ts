@@ -1,6 +1,8 @@
 // Executable documentation of the backend contract (see docs/api.md).
 import { describe, expect, it } from 'vitest';
 import { todayIso } from './db';
+import { mergeForm } from './mergeForm';
+import { FORMS, TENANTS } from './routes';
 
 async function post(path: string, body: unknown) {
   const response = await fetch(path, {
@@ -57,5 +59,34 @@ describe('POST /api/quality-inspections', () => {
     const res = await post('/api/quality-inspections', valid);
     expect(res.status).toBe(409);
     expect(typeof res.body.message).toBe('string');
+  });
+});
+
+describe('GET /api/forms with a tenant', () => {
+  it('returns the base form merged with the tenant overrides', async () => {
+    const res = await fetch('/api/forms?id=production-order&tenant=fabrica-a');
+    const form = await res.json();
+
+    expect(res.status).toBe(200);
+    const quantity = form.fields.find((f: { name: string }) => f.name === 'quantity');
+    expect(quantity).toMatchObject({ label: 'Quantity (units)', default: 50, type: 'number' });
+    expect(form.fields.at(-1).name).toBe('shift');
+  });
+
+  it('returns 404 for an unknown tenant', async () => {
+    const res = await fetch('/api/forms?id=production-order&tenant=nao-existe');
+    const body = await res.json();
+
+    expect(res.status).toBe(404);
+    expect(body.message).toMatch(/Unknown tenant/);
+  });
+
+  it('never hides a required field in the tenant config', () => {
+    for (const [tenant, forms] of Object.entries(TENANTS)) {
+      for (const [id, overrides] of Object.entries(forms)) {
+        expect(FORMS[id], `${tenant}: unknown form "${id}"`).toBeDefined();
+        expect(() => mergeForm(FORMS[id], overrides.fields), tenant).not.toThrow();
+      }
+    }
   });
 });
