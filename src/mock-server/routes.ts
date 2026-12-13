@@ -8,6 +8,8 @@
 import { db, nextId, todayIso, type InspectionResult } from './db';
 import productionOrder from './forms/production-order.json';
 import qualityInspection from './forms/quality-inspection.json';
+import tenantsJson from './forms/tenants.json';
+import { mergeForm, type Field, type Form } from './mergeForm';
 
 export interface MockResponse {
   status: number;
@@ -27,10 +29,12 @@ export interface Route {
   handle: (request: MockRequest) => MockResponse;
 }
 
-const FORMS: Record<string, unknown> = {
+export const FORMS: Record<string, Form> = {
   'production-order': productionOrder,
   'quality-inspection': qualityInspection,
 };
+
+export const TENANTS: Record<string, Record<string, { fields: Field[] }>> = tenantsJson;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -176,17 +180,27 @@ const createQualityInspection: Route = {
 };
 
 // ---------------------------------------------------------------------------
-// GET /api/forms?id=<form id>
-// Errors: 404 with { message } when the form does not exist
+// GET /api/forms?id=<form id>&tenant=<tenant id>
+// tenant is optional: without it, the base form is returned.
+// Errors: 404 with { message } when the form or the tenant does not exist
 // ---------------------------------------------------------------------------
 const getForm: Route = {
   method: 'GET',
   path: '/api/forms',
   handle: ({ query }) => {
     const id = query.get('id') ?? '';
+    const tenant = query.get('tenant');
+
     const form = FORMS[id];
     if (!form) return { status: 404, body: { message: `Unknown form: ${id}` } };
-    return { status: 200, body: form };
+
+    if (!tenant) return { status: 200, body: form };
+
+    const tenantForms = TENANTS[tenant];
+    if (!tenantForms) return { status: 404, body: { message: `Unknown tenant: ${tenant}` } };
+
+    const overrides = tenantForms[id]?.fields ?? [];
+    return { status: 200, body: mergeForm(form, overrides) };
   },
 };
 
