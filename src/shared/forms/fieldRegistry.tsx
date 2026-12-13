@@ -1,6 +1,11 @@
 import type { FieldSchema, Option } from './types';
 import { useEffect, useState, type ComponentType } from 'react';
 
+export type FieldDefinition = {
+  Component: ComponentType<FieldProps>;
+  toValue?: (value: string) => unknown;
+};
+
 export type FieldProps = {
   field: FieldSchema;
   value: string;
@@ -80,9 +85,12 @@ function SelectField({ field, value, error, onChange }: FieldProps) {
   );
 }
 
-export const fieldRegistry: Record<string, ComponentType<FieldProps>> = {
-  number: NumberField,
-  date: DateField,
-  select: SelectField,
+export const fieldRegistry: Record<string, FieldDefinition> = {
+  number: {
+    Component: NumberField,
+    toValue: (v) => v.trim() === '' ? null : Number(v)
+  },
+  date: { Component: DateField },
+  select: { Component: SelectField },
 };
 

@@ -56,7 +56,7 @@ export function FormRenderer({ formId }: { formId: string }) {
       <h2>{schema.title}</h2>
 
       {schema.fields.map((field) => {
-        const Field = fieldRegistry[field.type];
+        const Field = fieldRegistry[field.type]?.Component;
         if (!Field) {
           return <p key={field.name} className="error">Unknown field type: {field.type}</p>;
         }

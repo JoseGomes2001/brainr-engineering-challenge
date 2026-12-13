@@ -65,7 +65,9 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 
 **Porquê:**
 
-- Para acrescentar um tipo novo (requisito 4), escreve-se um componente e junta-se uma linha ao registo. O renderer não muda. A alternativa, um `switch` no renderer, obrigava a mexer no componente central de todos os formulários a cada tipo novo.
+- Cada entrada do registo tem o componente e, se o tipo precisar, a sua conversão para o body do pedido (`{ Component, toValue? }`). Para acrescentar um tipo novo (requisito 4), junta-se uma entrada ao registo, com os dois. Por exemplo, uma checkbox teria o seu componente e um `toValue` que transforma o texto em `true`/`false`. O renderer e o `toPayload` não mudam.
+- A alternativa, um `switch` no renderer (e outro no `toPayload`), obrigava a mexer no código central de todos os formulários a cada tipo novo.
+- Na primeira versão, a conversão do `number` estava num `if` dentro do `toPayload`, o que contradizia a frase acima. Passei-a para o registo; os testes do `toPayload` não mudaram e continuaram verdes, o que confirma que o comportamento ficou igual.
 - O JSON vem do servidor e pode mudar sem deploy, por isso pode chegar um tipo que este frontend ainda não conhece. Uma lista fechada no TypeScript estaria a mentir, porque não é verificável em tempo real. Com `string`, o caso de um tipo desconhecido tem de ser tratado: um aviso nesse campo, sem partir o resto do formulário.
 - Os campos são controlados: recebem `value` e `onChange` e não guardam estado. O estado do formulário vive no renderer.
 
@@ -76,8 +78,8 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 **Estado em texto, conversão só à saída**
 
 - O estado do formulário guarda texto, porque é o que os inputs do HTML dão. Enquanto se escreve, um campo passa por estados que não são números (vazio, "1." antes do "5"), e assim todos os campos usam as mesmas props (`value: string`, `onChange(string)`).
-- A conversão acontece nas fronteiras: à entrada (`initialValues`, que transforma `100` em `'100'` e `"today"` na data local) e à saída (`toPayload`, que monta o body do pedido conforme o tipo do campo).
-- Num campo `number`, `toPayload` usa `Number` e não `parseInt`, para não alterar às escondidas o que foi escrito (`parseInt('12.5')` daria `12`). Validar que é um inteiro é trabalho do backend. Um campo vazio segue como `null`, e não `0`.
+- A conversão acontece nas fronteiras: à entrada (`initialValues`, que transforma `100` em `'100'` e `"today"` na data local) e à saída (`toPayload`, que monta o body do pedido e aplica o `toValue` que o registo define para cada tipo).
+- Num campo `number`, a conversão usa `Number` e não `parseInt`, para não alterar às escondidas o que foi escrito (`parseInt('12.5')` daria `12`). Validar que é um inteiro é trabalho do backend. Um campo vazio segue como `null`, e não `0`.
 
 **Onde aparecem os erros**
 
