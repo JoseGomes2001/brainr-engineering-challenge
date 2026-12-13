@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ProductionOrderForm } from "../features/production-order/ProductionOrderForm";
-import { QualityInspectionForm } from "../features/quality-inspection/QualityInspectionForm";
+import { FormRenderer } from "../shared/forms/FormRenderer";
 
 type Screen = "production-order" | "quality-inspection";
 
@@ -31,8 +30,7 @@ export function App() {
       </nav>
 
       <main className="content">
-        {screen === "production-order" && <ProductionOrderForm />}
-        {screen === "quality-inspection" && <QualityInspectionForm />}
+        <FormRenderer key={screen} formId={screen} />
       </main>
     </div>
   );

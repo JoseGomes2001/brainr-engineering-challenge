@@ -69,6 +69,22 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 - O JSON vem do servidor e pode mudar sem deploy, por isso pode chegar um tipo que este frontend ainda não conhece. Uma lista fechada no TypeScript estaria a mentir, porque não é verificável em tempo real. Com `string`, o caso de um tipo desconhecido tem de ser tratado: um aviso nesse campo, sem partir o resto do formulário.
 - Os campos são controlados: recebem `value` e `onChange` e não guardam estado. O estado do formulário vive no renderer.
 
+## Formulário genérico: estado, submissão e erros
+
+`FormRenderer` vai buscar o schema, prepara os valores iniciais (`initialValues`), desenha cada campo pelo registo e submete com `submitForm`.
+
+**Estado em texto, conversão só à saída**
+
+- O estado do formulário guarda texto, porque é o que os inputs do HTML dão. Enquanto se escreve, um campo passa por estados que não são números (vazio, "1." antes do "5"), e assim todos os campos usam as mesmas props (`value: string`, `onChange(string)`).
+- A conversão acontece nas fronteiras: à entrada (`initialValues`, que transforma `100` em `'100'` e `"today"` na data local) e à saída (`toPayload`, que monta o body do pedido conforme o tipo do campo).
+- Num campo `number`, `toPayload` usa `Number` e não `parseInt`, para não alterar às escondidas o que foi escrito (`parseInt('12.5')` daria `12`). Validar que é um inteiro é trabalho do backend. Um campo vazio segue como `null`, e não `0`.
+
+**Onde aparecem os erros**
+
+- Os erros de campo aparecem por baixo do campo a que dizem respeito.
+- Os erros gerais (como o duplicado, 409, ou um erro inesperado) aparecem por cima do botão Save, a toda a largura: são do formulário inteiro, e ficam junto à ação que os causou.
+- Um campo com erro leva `aria-invalid="true"`: a borda passa à cor de erro e os leitores de ecrã anunciam que o campo é inválido. O estilo usa os tokens do design system da BRAINR (`--semantic-negative-main`, `--borders-form-error`).
+
 ## Campos diferentes por cliente (planeado)
 
 **Decisão:** o backend guarda um JSON base por formulário e só as diferenças de cada cliente, e junta-os antes de responder.
@@ -78,6 +94,6 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 ## O que ficou por fazer
 
 - Testes próprios da `submitForm`: a lógica difícil está testada no `normalizeErrors`, e o resto fica coberto pelos testes do formulário genérico, que faz o pedido a sério ao mock-server. Faltaria só o caso sem rede.
-- Campos por cliente: a decisão está tomada, mas ainda não implementada.
+- Campos por cliente (requisito 2): decidido, mas ainda não implementado. O backend guardaria um JSON base por formulário e só as diferenças de cada cliente, e juntava-os antes de responder (ver "Campos diferentes por cliente", acima).
 - Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
 - Validação completa do schema recebido (por exemplo, com Zod).

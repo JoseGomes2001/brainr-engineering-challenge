@@ -12,7 +12,7 @@ function NumberField({ field, value, error, onChange }: FieldProps) {
   return (
     <label>
       {field.label}
-      <input type='number' value={value} onChange={(e) => onChange(e.currentTarget.value)} />
+      <input type='number' aria-invalid={Boolean(error)} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
       {error && <p className='error'>{error}</p>}
     </label>
   );
@@ -22,14 +22,14 @@ function DateField({ field, value, error, onChange }: FieldProps) {
   return (
     <label>
       {field.label}
-      <input type='date' value={value} onChange={(e) => onChange(e.currentTarget.value)} />
+      <input type='date' aria-invalid={Boolean(error)} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
       {error && <p className='error'>{error}</p>}
     </label>
   );
 }
 
 function SelectField({ field, value, error, onChange }: FieldProps) {
-  const [loaded, setLoaded] = useState<Option[]>([]);
+  const [loaded, setLoaded] = useState<Option[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const source = field.optionsFrom;
 
@@ -61,12 +61,13 @@ function SelectField({ field, value, error, onChange }: FieldProps) {
     };
   }, [source?.url, source?.value, source?.label]);
 
-  const options = field.options ?? loaded;
-
+  const loading = Boolean(source) && loaded === null && !loadError;
+  const options = field.options ?? loaded ?? [];
   return (
     <label>
       {field.label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select value={value} aria-invalid={Boolean(error)} disabled={loading} onChange={(e) => onChange(e.target.value)}>
+        {loading && <option value={value}>Loading…</option>}
         {options.map((o) =>
           <option key={o.value} value={o.value}>
             {o.label}
