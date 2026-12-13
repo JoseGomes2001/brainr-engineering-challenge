@@ -87,6 +87,18 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 - Os erros gerais (como o duplicado, 409, ou um erro inesperado) aparecem por cima do botão Save, a toda a largura: são do formulário inteiro, e ficam junto à ação que os causou.
 - Um campo com erro leva `aria-invalid="true"`: a borda passa à cor de erro e os leitores de ecrã anunciam que o campo é inválido. O estilo usa os tokens do design system da BRAINR (`--semantic-negative-main`, `--borders-form-error`).
 
+## Testes
+
+A lógica está em funções puras, testadas sem React nem pedidos HTTP; o renderer é testado de ponta a ponta contra o mock-server, por `fetch`, como na app.
+
+- `normalizeErrors`: os dois formatos de erro, os dois conflitos (409), vários erros no mesmo campo, um item sem mensagem e um body desconhecido.
+- `initialValues`: a conversão de números para texto, um campo sem default e o `"today"`. O relógio é congelado para o resultado não depender do dia em que o teste corre. O teste da meia-noite corre no fuso de Auckland (`vi.stubEnv('TZ', ...)`), porque em Lisboa, no inverno, a hora local é igual a UTC e o teste não apanharia o erro. Confirmei que fica vermelho com a versão errada (`toISOString`).
+- `toPayload`: número, campo vazio, decimais e campos de texto. Foram estes testes que permitiram passar a conversão para o registo sem mudar o comportamento.
+- `submitForm`: sem rede (o `fetch` a falhar com `TypeError`, como no browser), devolve `ok: false` com "Could not reach the server. Please try again.". O `fetch` é substituído com `vi.spyOn` e reposto no fim de cada teste, para não afetar os outros. Os caminhos com resposta passam por ela nos testes do `FormRenderer`.
+- `FormRenderer`: grava uma ordem de produção; um erro 422 aparece dentro do campo certo (procurado dentro do `label` do campo, que fica com `aria-invalid="true"`); um 409 aparece como erro geral (fora de qualquer `label`); um formulário inexistente mostra o erro do 404.
+- O teste original do `ProductionOrderForm` passou para o renderer, junto com a remoção dos dois formulários escritos à mão.
+- Depois de cada ação assíncrona, os testes usam `findBy...` (que espera), e não `getBy...`, para não ficarem instáveis.
+
 ## Campos diferentes por cliente (planeado)
 
 **Decisão:** o backend guarda um JSON base por formulário e só as diferenças de cada cliente, e junta-os antes de responder.
@@ -95,7 +107,7 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 
 ## O que ficou por fazer
 
-- Testes próprios da `submitForm`: a lógica difícil está testada no `normalizeErrors`, e o resto fica coberto pelos testes do formulário genérico, que faz o pedido a sério ao mock-server. Faltaria só o caso sem rede.
 - Campos por cliente (requisito 2): decidido, mas ainda não implementado. O backend guardaria um JSON base por formulário e só as diferenças de cada cliente, e juntava-os antes de responder (ver "Campos diferentes por cliente", acima).
 - Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
 - Validação completa do schema recebido (por exemplo, com Zod).
+- Testes isolados dos componentes de campo, sobretudo o carregamento e o erro das opções do `select`.
