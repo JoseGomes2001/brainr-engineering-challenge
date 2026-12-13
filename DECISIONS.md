@@ -11,7 +11,7 @@ Os dois endpoints devolvem erros em formatos diferentes (422 com `errors[]` e 40
 **Detalhes:**
 
 - Num erro 400 com `fieldErrors`, a mensagem genérica ("Validation failed") não é mostrada, porque os erros por campo já são mais úteis.
-- Se um campo tiver vários erros, fica o primeiro: costuma ser o mais básico e o primeiro que o utilizador tem de resolver.
+- Se um campo tiver vários erros, fica o primeiro. Hoje o backend nunca devolve dois erros para o mesmo campo (as validações de cada campo estão em `else if`), por isso é só uma proteção.
   - Alternativa: guardar todos (`Record<string, string[]>`). Não escolhi porque complica todos os componentes de campo para um caso que o backend hoje não produz.
 - Um body que não se reconhece (HTML de um proxy, `null`...) dá uma mensagem genérica com o status.
 
@@ -57,8 +57,6 @@ Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente 
 
 **Porquê:** o `docs/api.md` diz que "hoje" é a data local do browser. Se o servidor calculasse a data, um utilizador na Nova Zelândia podia receber o dia de ontem ou de amanhã, conforme o fuso do servidor.
 
-O `default` aceita `string | number` (a quantidade vem como número no JSON). Como o JSON chega pela rede, o frontend não pode confiar num só formato e converte para texto num só sítio.
-
 ## Registo de tipos de campo
 
 **Decisão:** `src/shared/forms/fieldRegistry.tsx` liga cada `type` do JSON a um componente (`number`, `date`, `select`). O `type` no TypeScript é `string`, e não uma lista fechada.
@@ -69,16 +67,16 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 - A alternativa, um `switch` no renderer (e outro no `toPayload`), obrigava a mexer no código central de todos os formulários a cada tipo novo.
 - Na primeira versão, a conversão do `number` estava num `if` dentro do `toPayload`, o que contradizia a frase acima. Passei-a para o registo; os testes do `toPayload` não mudaram e continuaram verdes, o que confirma que o comportamento ficou igual.
 - O JSON vem do servidor e pode mudar sem deploy, por isso pode chegar um tipo que este frontend ainda não conhece. Uma lista fechada no TypeScript estaria a mentir, porque não é verificável em tempo real. Com `string`, o caso de um tipo desconhecido tem de ser tratado: um aviso nesse campo, sem partir o resto do formulário.
-- Os campos são controlados: recebem `value` e `onChange` e não guardam estado. O estado do formulário vive no renderer.
 
 ## Formulário genérico: estado, submissão e erros
 
 `FormRenderer` vai buscar o schema, prepara os valores iniciais (`initialValues`), desenha cada campo pelo registo e submete com `submitForm`.
 
-**Estado em texto, conversão só à saída**
+**Estado em texto, conversão só nas fronteiras**
 
+- Os campos são controlados: recebem `value` e `onChange` e não guardam o valor. O estado do formulário vive no renderer.
 - O estado do formulário guarda texto, porque é o que os inputs do HTML dão. Enquanto se escreve, um campo passa por estados que não são números (vazio, "1." antes do "5"), e assim todos os campos usam as mesmas props (`value: string`, `onChange(string)`).
-- A conversão acontece nas fronteiras: à entrada (`initialValues`, que transforma `100` em `'100'` e `"today"` na data local) e à saída (`toPayload`, que monta o body do pedido e aplica o `toValue` que o registo define para cada tipo).
+- A conversão acontece nas fronteiras: à entrada (`initialValues`, que transforma `100` em `'100'` e `"today"` na data local; o `default` é `string | number` porque a quantidade vem como número no JSON) e à saída (`toPayload`, que monta o body do pedido e aplica o `toValue` que o registo define para cada tipo).
 - Num campo `number`, a conversão usa `Number` e não `parseInt`, para não alterar às escondidas o que foi escrito (`parseInt('12.5')` daria `12`). Validar que é um inteiro é trabalho do backend. Um campo vazio segue como `null`, e não `0`.
 
 **Onde aparecem os erros**
@@ -87,9 +85,13 @@ O `default` aceita `string | number` (a quantidade vem como número no JSON). Co
 - Os erros gerais (como o duplicado, 409, ou um erro inesperado) aparecem por cima do botão Save, a toda a largura: são do formulário inteiro, e ficam junto à ação que os causou.
 - Um campo com erro leva `aria-invalid="true"`: a borda passa à cor de erro e os leitores de ecrã anunciam que o campo é inválido. O estilo usa os tokens do design system da BRAINR (`--semantic-negative-main`, `--borders-form-error`).
 
+**Mudar de separador**
+
+- O `App` desenha `<FormRenderer key={screen} formId={screen} />`. A `key` faz o React criar um renderer novo a cada separador: os valores, os erros e o "Saved" de um formulário não passam para o outro, e o formulário antigo não fica visível enquanto o novo carrega.
+
 ## Testes
 
-A lógica está em funções puras, testadas sem React nem pedidos HTTP; o renderer é testado de ponta a ponta contra o mock-server, por `fetch`, como na app.
+As conversões e a normalização dos erros estão em funções puras, testadas sem React nem pedidos HTTP. A `submitForm` é testada com o `fetch` substituído. O renderer é testado de ponta a ponta contra o mock-server, por `fetch`, como na app.
 
 - `normalizeErrors`: os dois formatos de erro, os dois conflitos (409), vários erros no mesmo campo, um item sem mensagem e um body desconhecido.
 - `initialValues`: a conversão de números para texto, um campo sem default e o `"today"`. O relógio é congelado para o resultado não depender do dia em que o teste corre. O teste da meia-noite corre no fuso de Auckland (`vi.stubEnv('TZ', ...)`), porque em Lisboa, no inverno, a hora local é igual a UTC e o teste não apanharia o erro. Confirmei que fica vermelho com a versão errada (`toISOString`).
@@ -107,7 +109,7 @@ A lógica está em funções puras, testadas sem React nem pedidos HTTP; o rende
 
 ## O que ficou por fazer
 
-- Campos por cliente (requisito 2): decidido, mas ainda não implementado. O backend guardaria um JSON base por formulário e só as diferenças de cada cliente, e juntava-os antes de responder (ver "Campos diferentes por cliente", acima).
+- Campos por cliente (requisito 2): decidido, mas ainda não implementado (ver "Campos diferentes por cliente", acima).
 - Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
 - Validação completa do schema recebido (por exemplo, com Zod).
 - Testes isolados dos componentes de campo, sobretudo o carregamento e o erro das opções do `select`.
