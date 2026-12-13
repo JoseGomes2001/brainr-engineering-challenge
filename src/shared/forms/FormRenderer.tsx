@@ -6,8 +6,12 @@ import { toPayload } from './toPayload';
 import type { FormSchema } from './types';
 import { useEffect, useState } from 'react';
 
+type FormRendererProps = {
+  formId: string;
+  tenant?: string;
+};
 
-export function FormRenderer({ formId }: { formId: string }) {
+export function FormRenderer({ formId, tenant }: FormRendererProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [schema, setSchema] = useState<FormSchema | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -15,9 +19,12 @@ export function FormRenderer({ formId }: { formId: string }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const params = new URLSearchParams({ id: formId });
+  if (tenant) params.set('tenant', tenant);
+
   useEffect(() => {
     let ignore = false;
-    fetch(`/api/forms?id=${encodeURIComponent(formId)}`)
+    fetch(`/api/forms?${params}`)
       .then((res) => {
         if (!res.ok) throw new Error(`Form not found (${res.status}).`);
         return res.json();
@@ -29,7 +36,7 @@ export function FormRenderer({ formId }: { formId: string }) {
       })
       .catch((err) => { if (!ignore) setLoadError(err instanceof Error ? err.message : 'Could not load the form.') });
     return () => { ignore = true; };
-  }, [formId]);
+  }, [formId, tenant]);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -5,7 +5,7 @@ type Screen = "production-order" | "quality-inspection";
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("production-order");
-
+  const tenant = new URLSearchParams(window.location.search).get('tenant') ?? undefined;
   return (
     <div className="layout">
       <header className="shellbar">
@@ -30,7 +30,7 @@ export function App() {
       </nav>
 
       <main className="content">
-        <FormRenderer key={screen} formId={screen} />
+        <FormRenderer key={screen} formId={screen} tenant={tenant} />
       </main>
     </div>
   );
