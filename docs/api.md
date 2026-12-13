@@ -23,9 +23,11 @@ Lista de produtos.
 
 ---
 
-## `GET /api/forms?id=<form id>`
+## `GET /api/forms?id=<form id>&tenant=<tenant id>`
 
 Descrição de um formulário em JSON, usada pelo frontend para o desenhar. Ids disponíveis: `production-order`, `quality-inspection`.
+
+O `tenant` é opcional. Sem ele, a resposta é o formulário base. Com ele, é o formulário base já junto com as diferenças desse cliente (ver "Formulários por cliente", abaixo). Tenants disponíveis: `fabrica-a`.
 
 **200**
 ```json
@@ -34,13 +36,13 @@ Descrição de um formulário em JSON, usada pelo frontend para o desenhar. Ids 
   "title": "Quality Inspection",
   "submitTo": "/api/quality-inspections",
   "fields": [
-    { "name": "productCode", "type": "select", "label": "Product", "optionsFrom": { "url": "/api/products", "value": "code", "label": "name" }, "default": "PRD-B" },
+    { "name": "productCode", "type": "select", "label": "Product", "optionsFrom": { "url": "/api/products", "value": "code", "label": "name" }, "default": "PRD-B", "required": true },
     {
       "name": "result", "type": "select", "label": "Result",
       "options": [{ "value": "APPROVED", "label": "Approved" }, { "value": "REJECTED", "label": "Rejected" }],
-      "default": "APPROVED"
+      "default": "APPROVED", "required": true
     },
-    { "name": "inspectionDate", "type": "date", "label": "Inspection date", "default": "today" }
+    { "name": "inspectionDate", "type": "date", "label": "Inspection date", "default": "today", "required": true }
   ]
 }
 ```
@@ -52,10 +54,40 @@ Descrição de um formulário em JSON, usada pelo frontend para o desenhar. Ids 
 - `fields[].options`: opções fixas, `{ value, label }`.
 - `fields[].optionsFrom`: em vez de opções fixas, `{ url, value, label }`: o endpoint que devolve as opções e as chaves de cada item a usar como valor e como texto (para `/api/products`: `value: "code"`, `label: "name"`).
 - `fields[].default`: valor inicial. `"today"` é substituído pelo frontend pela data local do browser.
+- `fields[].required`: o campo é obrigatório no backend. O frontend mostra um `*` no label. Um cliente não pode esconder um campo obrigatório.
+
+**Formulários por cliente**
+
+As diferenças de cada cliente estão em `src/mock-server/forms/tenants.json`, por cliente e por formulário, e só com o que muda:
+
+```json
+{
+  "fabrica-a": {
+    "production-order": {
+      "fields": [
+        { "name": "quantity", "label": "Quantity (units)", "default": 50 },
+        { "name": "shift", "type": "select", "label": "Shift", "options": [...], "default": "MORNING" }
+      ]
+    }
+  }
+}
+```
+
+Cada diferença identifica o campo pelo `name`:
+- se o campo existe na base, as propriedades da diferença substituem as da base, e as outras mantêm-se;
+- com `"hidden": true`, o campo é retirado da resposta. Esconder um campo com `required: true` é recusado;
+- se o campo não existe na base, é acrescentado no fim.
+
+Um cliente que exista mas não tenha diferenças para aquele formulário recebe o formulário base.
 
 **404**: o formulário não existe
 ```json
 { "message": "Unknown form: <id>" }
+```
+
+**404**: o tenant não existe
+```json
+{ "message": "Unknown tenant: <tenant>" }
 ```
 
 ---

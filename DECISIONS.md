@@ -85,9 +85,14 @@ Para chegar a centenas de ecrãs semelhantes, com campos diferentes por cliente 
 - Os erros gerais (como o duplicado, 409, ou um erro inesperado) aparecem por cima do botão Save, a toda a largura: são do formulário inteiro, e ficam junto à ação que os causou.
 - Um campo com erro leva `aria-invalid="true"`: a borda passa à cor de erro e os leitores de ecrã anunciam que o campo é inválido. O estilo usa os tokens do design system da BRAINR (`--semantic-negative-main`, `--borders-form-error`).
 
+**Campos obrigatórios**
+
+- Um campo com `required: true` no JSON mostra um `*` no label e leva `aria-required`, porque um leitor de ecrã lê o asterisco só como "asterisco".
+- O frontend não bloqueia o envio (não usa o `required` nativo do HTML). Os avisos do browser não seguem o design system, aparecem na língua do browser e ficariam diferentes dos erros do servidor. A validação fica num só sítio, o backend, e o frontend mostra os erros dele.
+
 **Mudar de separador**
 
-- O `App` desenha `<FormRenderer key={screen} formId={screen} />`. A `key` faz o React criar um renderer novo a cada separador: os valores, os erros e o "Saved" de um formulário não passam para o outro, e o formulário antigo não fica visível enquanto o novo carrega.
+- O `App` desenha `<FormRenderer key={screen} formId={screen} tenant={tenant} />`. A `key` faz o React criar um renderer novo a cada separador: os valores, os erros e o "Saved" de um formulário não passam para o outro, e o formulário antigo não fica visível enquanto o novo carrega.
 
 ## Testes
 
@@ -98,18 +103,35 @@ As conversões e a normalização dos erros estão em funções puras, testadas 
 - `toPayload`: número, campo vazio, decimais e campos de texto. Foram estes testes que permitiram passar a conversão para o registo sem mudar o comportamento.
 - `submitForm`: sem rede (o `fetch` a falhar com `TypeError`, como no browser), devolve `ok: false` com "Could not reach the server. Please try again.". O `fetch` é substituído com `vi.spyOn` e reposto no fim de cada teste, para não afetar os outros. Os caminhos com resposta passam por ela nos testes do `FormRenderer`.
 - `FormRenderer`: grava uma ordem de produção; um erro 422 aparece dentro do campo certo (procurado dentro do `label` do campo, que fica com `aria-invalid="true"`); um 409 aparece como erro geral (fora de qualquer `label`); um formulário inexistente mostra o erro do 404.
+- `mergeForm`: substituir propriedades de um campo, acrescentar um campo novo no fim, esconder um campo, recusar esconder um campo obrigatório, e a base ficar igual depois da junção (comparada com uma cópia feita com `structuredClone`).
+- Rota `GET /api/forms` com tenant: a resposta da `fabrica-a` tem as propriedades do cliente e as da base no mesmo campo (`toMatchObject`), o que prova que houve junção e não substituição; um tenant desconhecido dá 404 "Unknown tenant".
+- Configuração dos clientes: um teste percorre o `tenants.json` todo e falha se um cliente apontar para um formulário que não existe (por exemplo, um id mal escrito, que de outra forma seria ignorado) ou esconder um campo obrigatório. A mensagem do erro diz qual é o cliente.
 - O teste original do `ProductionOrderForm` passou para o renderer, junto com a remoção dos dois formulários escritos à mão.
 - Depois de cada ação assíncrona, os testes usam `findBy...` (que espera), e não `getBy...`, para não ficarem instáveis.
 
-## Campos diferentes por cliente (planeado)
+## Campos diferentes por cliente
 
-**Decisão:** o backend guarda um JSON base por formulário e só as diferenças de cada cliente, e junta-os antes de responder.
+**Decisão:** o backend guarda um JSON base por formulário e só as diferenças de cada cliente (`src/mock-server/forms/tenants.json`), e junta-os antes de responder, com `mergeForm`. O frontend pede `GET /api/forms?id=...&tenant=...` e recebe o formulário final.
 
-**Porquê:** com centenas de clientes, um JSON completo por cliente repetiria quase tudo. Juntar no servidor faz com que o frontend receba só o formulário final e não fique a saber os campos dos outros clientes.
+**Porquê:**
+
+- Com centenas de clientes, um JSON completo por cliente repetiria quase tudo, e uma mudança na base teria de ser feita centenas de vezes.
+- Juntar no servidor faz com que o frontend não mude nada e não fique a saber os campos dos outros clientes. Pela mesma razão, um campo escondido é retirado da resposta, e não enviado com uma marca.
+
+**A regra da junção:** cada diferença identifica o campo pelo `name`. Se o campo existe na base, as propriedades da diferença substituem as da base (`{ ...campo, ...diferença }`), e com `hidden: true` o campo sai. Se não existe, é acrescentado no fim. Uma só regra cobre os três casos (mudar, esconder e acrescentar), em vez de uma lista para cada um (`hide`, `add`, `rename`...).
+
+**Detalhes:**
+
+- O `mergeForm` devolve objetos novos e nunca altera a base. O mesmo JSON base serve todos os clientes: se a função o alterasse, a mudança de um cliente passava a valer para todos.
+- Esconder um campo obrigatório (`required: true`) lança um erro, em vez de ser ignorado. Se fosse ignorado, o cliente julgava que o campo estava escondido e ele continuava a aparecer. Se fosse aceite, o formulário perdia um campo que o backend exige, e nunca conseguia gravar.
+- Com a configuração em ficheiros, um teste percorre o `tenants.json` e apanha uma configuração errada antes de chegar a produção. Num backend real, onde a configuração viveria numa base de dados e mudaria sem deploy, a mesma verificação correria no momento em que se grava a configuração do cliente, e o erro aparecia a quem está a configurar, não a quem usa o formulário.
+- O tenant vem do URL da página (`?tenant=fabrica-a`), só para se poder experimentar. Num produto real viria da sessão do utilizador, e o backend usava esse e não um parâmetro, senão qualquer pessoa podia pedir o formulário de outro cliente.
+- O campo `shift` da `fabrica-a` é enviado no body do pedido, e o mock-server ignora-o. Num backend real, a validação da submissão teria de usar o mesmo formulário já junto para aquele cliente, para os campos acrescentados ou escondidos serem validados de forma coerente.
 
 ## O que ficou por fazer
 
-- Campos por cliente (requisito 2): decidido, mas ainda não implementado (ver "Campos diferentes por cliente", acima).
+- Validar a configuração dos clientes ao gravar, e validar cada submissão com o formulário já junto para o cliente (ver "Campos diferentes por cliente").
+- Tenant a vir da sessão do utilizador, e não do URL da página.
 - Cache das opções por URL: hoje, dois campos com o mesmo `optionsFrom`, ou voltar a um separador, repetem o pedido.
 - Validação completa do schema recebido (por exemplo, com Zod).
 - Testes isolados dos componentes de campo, sobretudo o carregamento e o erro das opções do `select`.
